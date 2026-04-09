@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPL Auction 2025 | Admin Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Rajdhani:wght@500;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050810;
+            --card: #0f172a;
+            --accent: #ff6b35;
+            --gold: #ffd700;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --error: #ef4444;
+            --success: #22c55e;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
+
+        /* --- LOGIN OVERLAY --- */
+        #loginOverlay {
+            position: fixed; inset: 0; background: var(--bg); z-index: 2000;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .login-box {
+            background: var(--card); padding: 40px; border-radius: 20px; width: 100%; max-width: 400px;
+            border: 1px solid var(--border); text-align: center;
+        }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 5px; }
+        .form-group input { width: 100%; padding: 12px; background: #1e293b; border: 1px solid var(--border); border-radius: 8px; color: white; outline: none; margin-bottom: 10px;}
+
+        /* --- NAVIGATION --- */
+        #mainApp { display: none; }
+        header { position: sticky; top: 0; z-index: 1000; background: var(--bg); }
+        
+        .main-nav {
+            background: #0f172a; padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid var(--border); height: 60px;
+        }
+        .logo { font-family: 'Bebas Neue', sans-serif; font-size: 24px; color: var(--accent); letter-spacing: 1px; }
+        
+        .nav-links button {
+            background: none; border: none; color: var(--text-muted); padding: 0 15px; height: 60px;
+            font-family: 'Rajdhani', sans-serif; font-weight: 600; cursor: pointer; transition: 0.3s;
+        }
+        .nav-links button.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+
+        /* TEAM NAV BAR */
+        .team-nav {
+            background: #1e293b; display: flex; overflow-x: auto; padding: 10px 20px;
+            gap: 15px; border-bottom: 1px solid var(--border); scrollbar-width: none;
+        }
+        .team-nav::-webkit-scrollbar { display: none; }
+        .team-link {
+            flex: 0 0 auto; padding: 5px 15px; border-radius: 20px; background: rgba(255,255,255,0.05);
+            font-size: 12px; font-weight: bold; cursor: pointer; border: 1px solid transparent;
+            transition: 0.3s; color: var(--text-muted);
+        }
+        .team-link:hover { background: rgba(255,255,255,0.1); color:rgb(255, 255, 255); }
+        .team-link.active { border-color: var(--gold); color: var(--gold); background: rgba(255, 215, 0, 0.1); }
+
+        /* --- LAYOUT --- */
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } }
+
+        /* --- UI COMPONENTS --- */
+        .panel { background: var(--card); border-radius: 15px; padding: 25px; border: 1px solid var(--border); }
+        .auction-container { display: grid; grid-template-columns: 1fr 350px; gap: 30px; }
+        
+        .btn-primary { width: 100%; padding: 14px; background: var(--accent); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .btn-success { background: var(--success); margin-top: 15px; }
+
+        .chip { background: #1e293b; padding: 10px; border-radius: 10px; text-align: center; cursor: pointer; border: 1px solid transparent; }
+        .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(255,107,53,0.1); }
+
+        .player-card { background: var(--card); border-radius: 15px; padding: 20px; text-align: center; border: 1px solid var(--border); }
+        .player-card img { width: 90px; height: 90px; border-radius: 50%; border: 3px solid var(--accent); object-fit: cover; margin-bottom: 15px; background: #1e293b;}
+        
+        .grid-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+        .bid-display { font-family: 'Bebas Neue', sans-serif; font-size: 54px; color: var(--gold); }
+
+        .toast { position: fixed; bottom: 20px; right: 20px; background: var(--accent); padding: 12px 25px; border-radius: 8px; font-weight: bold; transform: translateY(100px); transition: 0.4s; z-index: 3000; }
+        .toast.show { transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+    <section id="loginOverlay">
+        <form class="login-box" onsubmit="handleLogin(event)">
+            <h2 style="font-family:'Bebas Neue'; color:var(--accent); font-size:32px; margin-bottom:20px;">FRANCHISE LOGIN</h2>
+            <div class="form-group">
+                <label>Admin Name</label>
+                <input type="text" id="loginName" required placeholder="Full Name">
+                <label>Email Address</label>
+                <input type="email" id="loginEmail" required placeholder="admin@ipl.com">
+                <label>Access Password</label>
+                <input type="password" id="loginPassword" required placeholder="Min 6 characters">
+            </div>
+            <button type="submit" class="btn-primary">ACCESS AUCTION ROOM</button>
+        </form>
+    </section>
+
+    <main id="mainApp">
+        <header>
+            <nav class="main-nav">
+                <div class="logo">IPL 2026 MEGA AUCTION</div>
+                <div class="nav-links">
+                    <button class="active" onclick="navigate('home', this)">HOME</button>
+                    <button onclick="navigate('players', this)">PLAYERS</button>
+                    <button onclick="navigate('auction', this)">LIVE BID</button>
+                    <button onclick="navigate('dash', this)">DASHBOARD</button>
+                    <button onclick="navigate('about', this)">ABOUT</button>
+                </div>
+            </nav>
+            <nav class="team-nav" id="teamNavBar"></nav>
+        </header>
+
+        <div class="container">
+            <section id="home" class="page active">
+                <div style="background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1000') center/cover; padding: 100px 40px; border-radius: 20px; text-align: center;">
+                    <h1 style="font-family:'Bebas Neue'; font-size: 50px;">WELCOME, <span id="adminNameDisp">ADMIN</span></h1>
+                    <p style="color:var(--text-muted)">The Mega Auction is now live. Elite players are on the block.</p>
+                </div>
+            </section>
+
+            <section id="players" class="page">
+                <h2 style="margin-bottom:20px; font-family:'Bebas Neue'">Available Player Pool</h2>
+                <div class="grid-players" id="playerList"></div>
+            </section>
+
+            <section id="auction" class="page">
+                <div class="auction-container">
+                    <div class="panel">
+                        <h3 style="margin-bottom:15px">1. Select Bidding Team</h3>
+                        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px;" id="bidTeamGrid"></div>
+                        <h3 style="margin-top:30px; margin-bottom:15px">2. Select Player</h3>
+                        <div id="bidPlayerList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                    </div>
+                    <div class="panel" id="bidTable" style="text-align:center">
+                        <p style="color:var(--text-muted); margin-top:50px">Select team and player to begin</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="dash" class="page">
+                <h2 style="margin-bottom:20px; font-family:'Bebas Neue'">Franchise Overview</h2>
+                <div id="dashGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:20px;"></div>
+            </section>
+
+
+            <section id="teamView" class="page">
+                <div id="teamDetailContent"></div>
+            </section>
+
+            <section id="about" class="page">
+    <div class="panel">
+        <h2 style="margin-bottom:15px; font-family:'Bebas Neue'">About IPL Auction Portal</h2>
+        
+        <p style="color:var(--text-muted); line-height:1.7;">
+            The IPL Auction Portal is a web-based application designed to simulate a real-time IPL Mega Auction. 
+            It allows franchises to log in, view available players, place bids, and build their squads dynamically.
+        </p>
+
+        <br>
+
+        <h3 style="font-family:'Rajdhani'; margin-bottom:10px;">Key Features</h3>
+        <ul style="color:var(--text-muted); line-height:1.8; padding-left:20px;">
+            <li>Franchise login system</li>
+            <li>Live player bidding</li>
+            <li>Dynamic purse deduction</li>
+            <li>Real-time auction updates</li>
+            <li>Team squad management</li>
+            <li>Franchise dashboard overview</li>
+        </ul>
+
+        <br>
+
+        <h3 style="font-family:'Rajdhani'; margin-bottom:10px;">Technologies Used</h3>
+        <p style="color:var(--text-muted);">
+            This website is built using HTML for structure, CSS for styling, and JavaScript for dynamic 
+            functionality including bidding logic and UI updates.
+        </p>
+        <br>
+        <h3 style="font-family:'Rajdhani'; margin-bottom:10px;">Created By:</h3>
+        <ul style="color:var(--text-muted); line-height:1.8; padding-left:20px;">
+            <li>Tanu Singh</li>
+            <li>Ishita Duggal</li>
+        </ul>
+    </div>
+</section>
+        </div>
+    </main>
+
+    <div id="toast" class="toast">Success!</div>
+
+    <script>
+        // --- 1. DATA SETUP ---
+        const TEAMS = [
+            { id: 0, name: 'CSK', color: '#fbcd02', purse: 100.0, squad: [] },
+            { id: 1, name: 'MI',  color: '#004ba0', purse: 100.0, squad: [] },
+            { id: 2, name: 'RCB', color: '#ec1c24', purse: 100.0, squad: [] },
+            { id: 3, name: 'KKR', color: 'purple', purse: 100.0, squad: [] },
+            { id: 4, name: 'SRH', color: '#ff822a', purse: 100.0, squad: [] },
+            { id: 5, name: 'DC',  color: '#00008b', purse: 100.0, squad: [] },
+            { id: 6, name: 'RR',  color: '#ea1a85', purse: 100.0, squad: [] },
+            { id: 7, name: 'GT',  color: 'gold', purse: 100.0, squad: [] },
+	        { id: 8, name: 'LSG',  color: 'blue', purse: 100.0, squad: [] },
+	        { id: 9, name: 'PBKS',  color: '#000000F',purse: 100.0, squad: [] }
+        ];
+
+                const PLAYERS_DATA = [
+            { name: "Virat Kohli", img: "virat.jpg" },
+            { name: "Rohit Sharma", img: "rohit.jpg" },
+            { name: "MS Dhoni", img: "msdhoni.jpg" },
+            { name: "Jasprit Bumrah", img: "jasprit.jpg" },
+            { name: "Hardik Pandya", img: "hardik.jpg" },
+            { name: "Pat Cummins", img: "patcummins.jpg" },
+            { name: "Abhishek Sharma", img: "abhishek.jpg" },
+            { name: "Rashid Khan", img: "rashid.jpg" }
+        ];
+
+        let players = PLAYERS_DATA.map((p, i) => ({ 
+            id: i, 
+            name: p.name, 
+            price: 2.0, 
+            sold: false, 
+            soldTo: '', 
+            paid: 0, 
+            img: p.img 
+        }));
+
+        let activeTeam = null;
+        let activePlayer = null;
+        let currentBid = 0;
+
+        // --- 2. CORE LOGIC ---
+        window.onload = () => {
+            const bar = document.getElementById('teamNavBar');
+            bar.innerHTML = TEAMS.map(t => `<div class="team-link" onclick="viewTeam(${t.id}, this)">${t.name}</div>`).join('');
+        };
+
+        function handleLogin(e) {
+    // 1. Stop the page from refreshing immediately
+    e.preventDefault();
+
+    // 2. Get the input elements
+    const nameEl = document.getElementById('loginName');
+    const emailEl = document.getElementById('loginEmail');
+    const passEl = document.getElementById('loginPassword');
+
+    // 3. Get the values
+    const name = nameEl.value.trim();
+    const email = emailEl.value.trim();
+    const password = passEl.value; // Don't trim password, spaces can be part of it
+
+    // --- VALIDATION STEPS ---
+
+    // Name Validation
+    if (name.length < 3) {
+        showToast("Name must be at least 3 characters", true);
+        nameEl.focus();
+        return;
+    }
+
+    // Email Validation (Regex)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        showToast("Please enter a valid email address", true);
+        emailEl.focus();
+        return;
+    }
+
+    // Password Validation (The Fix)
+    if (!password || password.length < 6) {
+        showToast("Password is too short! (Min 6 characters)", true);
+        passEl.focus();
+        return; // This stops the function from continuing
+    }
+
+    // 4. Success Logic
+    console.log("Login successful for:", name); // Check your console (F12) to see this
+    document.getElementById('adminNameDisp').innerText = name.toUpperCase();
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    
+    showToast(`Access Granted. Welcome ${name}!`);
+}
+
+        function navigate(pageId, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-links button, .team-link').forEach(b => b.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            if(btn) btn.classList.add('active');
+
+            if(pageId === 'players') renderPlayers();
+            if(pageId === 'auction') renderAuction();
+            if(pageId === 'dash') renderDashboard();
+        }
+
+        // --- 3. RENDERING FUNCTIONS ---
+        function renderPlayers() {
+            document.getElementById('playerList').innerHTML = players.map(p => `
+                <div class="player-card" style="opacity: ${p.sold ? '0.6' : '1'}">
+                    <img src="${p.img}">
+                    <h4>${p.name}</h4>
+                    <div style="color:var(--gold); font-weight:bold;">${p.sold ? 'SOLD: ₹'+p.paid+'Cr' : 'BASE: ₹'+p.price+'Cr'}</div>
+                    <small style="color:var(--text-muted)">${p.sold ? 'Team: '+p.soldTo : 'Available'}</small>
+                </div>
+            `).join('');
+        }
+
+        function renderAuction() {
+            document.getElementById('bidTeamGrid').innerHTML = TEAMS.map(t => `
+                <div class="chip ${activeTeam?.id === t.id ? 'active' : ''}" onclick="activeTeam=TEAMS[${t.id}]; renderAuction();">
+                    ${t.name}<br><small>₹${t.purse.toFixed(1)}Cr</small>
+                </div>
+            `).join('');
+
+            document.getElementById('bidPlayerList').innerHTML = players.filter(p => !p.sold).map(p => `
+                <div class="chip ${activePlayer?.id === p.id ? 'active' : ''}" style="text-align:left; display:flex; justify-content:space-between" onclick="activePlayer=players[${p.id}]; currentBid=${p.price}; renderAuction();">
+                    <span>${p.name}</span> <b>₹${p.price}Cr</b>
+                </div>
+            `).join('');
+
+            if(activePlayer) {
+                document.getElementById('bidTable').innerHTML = `
+                    <img src="${activePlayer.img}" style="width:110px; height:110px; border-radius:50%; border:3px solid var(--accent); margin-bottom:15px; object-fit:cover;">
+                    <h2 style="font-family:'Bebas Neue'">${activePlayer.name}</h2>
+                    <div class="bid-display">₹${currentBid.toFixed(2)} Cr</div>
+                    <p style="margin-bottom:15px;">Bidding Team: <b style="color:var(--accent)">${activeTeam ? activeTeam.name : 'PLEASE SELECT'}</b></p>
+                    <div style="display:flex; gap:10px; justify-content:center; margin-bottom:20px;">
+                        <button class="btn-primary" style="width:80px" onclick="currentBid+=0.5; renderAuction();">+0.5</button>
+                        <button class="btn-primary" style="width:80px" onclick="currentBid+=1.0; renderAuction();">+1.0</button>
+                    </div>
+                    <button class="btn-primary btn-success" onclick="sellPlayer()">CONFIRM SALE</button>
+                `;
+            }
+        }
+
+        function sellPlayer() {
+            if(!activeTeam || !activePlayer) return showToast("Select Team & Player First!", true);
+            if(activeTeam.purse < currentBid) return showToast("Insufficient Budget!", true);
+
+            activeTeam.purse -= currentBid;
+            activeTeam.squad.push({ name: activePlayer.name, paid: currentBid.toFixed(2) });
+            activePlayer.sold = true;
+            activePlayer.soldTo = activeTeam.name;
+            activePlayer.paid = currentBid.toFixed(2);
+            
+            showToast(`${activePlayer.name} sold to ${activeTeam.name}!`);
+            activePlayer = null;
+            renderAuction();
+        }
+
+        function renderDashboard() {
+            document.getElementById('dashGrid').innerHTML = TEAMS.map(t => `
+                <div class="panel" style="border-left:5px solid ${t.color}">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                        <b style="font-size:18px;">${t.name}</b> 
+                        <span style="color:var(--gold); font-weight:bold;">₹${t.purse.toFixed(1)}Cr</span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-muted)">
+                        ${t.squad.map(s => `<div style="margin-bottom:4px;">• ${s.name} (₹${s.paid})</div>`).join('') || 'No Players Drafted'}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function viewTeam(teamId, btn) {
+            navigate('teamView');
+            document.querySelectorAll('.team-link').forEach(l => l.classList.remove('active'));
+            btn.classList.add('active');
+
+            const team = TEAMS.find(t => t.id === teamId);
+            document.getElementById('teamDetailContent').innerHTML = `
+                <div class="panel" style="border-left: 10px solid ${team.color}">
+                    <h1 style="font-family:'Bebas Neue'; font-size:48px; color:${team.color}">${team.name} Profile</h1>
+                    <div style="display:flex; gap:40px; margin: 25px 0;">
+                        <div><small>REMAINING BUDGET</small><div style="font-size:28px; color:var(--gold); font-weight:bold;">₹${team.purse.toFixed(2)} Cr</div></div>
+                        <div><small>SQUAD SIZE</small><div style="font-size:28px; font-weight:bold;">${team.squad.length}</div></div>
+                    </div>
+                    <hr style="border:0; border-top:1px solid var(--border); margin-bottom:25px;">
+                    <h3 style="font-family:'Rajdhani'">SQUAD LIST</h3>
+                    <div style="margin-top:15px; display:grid; gap:10px;">
+                        ${team.squad.length ? team.squad.map(p => `
+                            <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
+                                <span>${p.name}</span>
+                                <b style="color:var(--gold)">₹${p.paid} Cr</b>
+                            </div>
+                        `).join('') : '<p style="color:var(--text-muted)">This team has not bought any players yet.</p>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function showToast(msg, err=false) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.background = err ? 'var(--error)' : 'var(--accent)';
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
